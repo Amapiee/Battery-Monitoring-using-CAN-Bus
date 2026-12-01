@@ -9,7 +9,7 @@ constexpr uint32_t CAN_BITRATE = 500000;
 // Sensor node pins
 constexpr uint8_t TEMP_PIN = 15;       // DS18B20 data; use 4.7k pull-up to 3V3
 constexpr uint8_t VOLTAGE_ADC_PIN = 34; // input-only ADC pin
-constexpr float VOLTAGE_DIVIDER_RATIO = 2.0f; // Vinput = ADC voltage * ratio; calibrate
+constexpr float VOLTAGE_DIVIDER_RATIO = 2.0f; // Vinput = ADC voltage * ratio; calibrate, depends on the actual resistor values used in the voltage divider
 constexpr float ADC_REFERENCE_V = 3.3f;
 constexpr uint16_t ADC_MAX = 4095;
 
