@@ -25,12 +25,15 @@ Educational low-voltage prototype: sensor ESP32 sends voltage and DS18B20 temper
 - OLED SDA -> GPIO21, SCL -> GPIO22, VCC/GND according to module
 - LED output GPIO2 (use series resistor if external LED)
 - Buzzer GPIO25: use a transistor/driver as needed; do not drive a high-current buzzer directly from GPIO
+- Relay module IN GPIO26, test load on the normally-open contact (released = load off, fail-safe)
 
 ## Protocol
-- 500 kbps, standard 11-bit CAN, DLC 4
-- ID 0x100: voltage in millivolts, uint16 little-endian bytes 0-1
-- ID 0x101: temperature in centi-degrees C, int16 little-endian bytes 0-1; 0x7FFF = invalid
-- IDs are a custom protocol for this project, not Orion BMS protocol.
+See the root README (Vietnamese) for the full table.
+- 500 kbps, standard 11-bit CAN
+- 0x101 (sensor → monitor, 20 ms, DLC 5): voltage mV uint16 LE, temperature 0.01 °C int16 LE (0x7FFF = invalid), rolling counter
+- 0x102 (monitor → bus, 50 ms and on change, DLC 4): level, fault mask, relay state, counter
+- 0x103 (sensor → monitor, 50 ms, DLC 2): heartbeat counter, flags
+- IDs are a custom protocol for this project.
 
 ## Safety / scope
 This is a demo monitoring system, not a certified BMS and not a replacement for cell monitoring/protection. The voltage threshold is a demo signal threshold, not a lithium-cell or pack safety limit. Do not connect to a live high-voltage battery pack or intentionally overheat/overcharge cells. Validate using simulated signals or safe, current-limited low-voltage sources.
@@ -40,5 +43,8 @@ This is a demo monitoring system, not a certified BMS and not a replacement for 
 - `can_bus`: TWAI driver wrapper
 - `protocol`: encoding/decoding
 - `diagnostics`: fault flags
-- `monitor`: application logic (currently in main.cpp, should be extracted as next refactor)
+- `monitoring`: application logic of the monitor node (CAN timeout, hysteresis thresholds, alert level)
 - `display`, `alert`: output modules
+
+## Coding standard
+Code follows MISRA C:2012 rules where they apply to this C++/Arduino code. See `docs/MISRA_NOTES.md` for applied rules and documented deviations.

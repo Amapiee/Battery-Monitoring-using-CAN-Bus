@@ -1,62 +1,71 @@
 #include "display.h"
 #include "config.h"
+#include <cstring>
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 
 namespace {
-Adafruit_SSD1306 oled(128, 64, &Wire, -1);
+constexpr int16_t OLED_WIDTH = 128;
+constexpr int16_t OLED_HEIGHT = 64;
+constexpr int8_t OLED_RESET_PIN = -1; // khong dung chan reset
+Adafruit_SSD1306 oled(OLED_WIDTH, OLED_HEIGHT, &Wire, OLED_RESET_PIN);
 bool displayReady = false;
 } // namespace
 
 namespace Display {
 bool begin() {
-  Wire.begin(OLED_SDA_PIN, OLED_SCL_PIN);
+  (void)Wire.begin(OLED_SDA_PIN, OLED_SCL_PIN);
   displayReady = oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS);
-  if (!displayReady) return false;
-  oled.clearDisplay();
-  oled.setTextColor(SSD1306_WHITE);
-  oled.setTextWrap(true);
-  oled.display();
-  return true;
+  if (displayReady) {
+    oled.clearDisplay();
+    oled.setTextColor(SSD1306_WHITE);
+    oled.setTextWrap(true);
+    oled.display();
+  }
+  return displayReady;
 }
 
-void update(float t, float v, bool valid, bool timeout, bool warning, const char *faults) {
-  if (!displayReady) return;
-  oled.clearDisplay();
-  oled.setTextSize(1);
-  oled.setCursor(0, 0);
-  oled.println("MINI BMS / MONITOR");
+void update(float t, float v, bool tempValid, bool voltValid, bool canTimeout, bool relayClosed, bool warning,
+            const char *faults) {
+  if (displayReady) {
+    oled.clearDisplay();
+    oled.setTextSize(1);
+    oled.setCursor(0, 0);
+    (void)oled.println("MINI BMS / MONITOR");
 
-  oled.setCursor(0, 13);
-  oled.print("Temp: ");
-  if (valid) {
-    oled.print(t, 1);
-    oled.println(" C");
-  } else {
-    oled.println("SENSOR ERR");
+    oled.setCursor(0, 13);
+    (void)oled.print("Temp: ");
+    if (tempValid) {
+      (void)oled.print(t, 1);
+      (void)oled.println(" C");
+    } else {
+      (void)oled.println("--"); // mat du lieu hoac cam bien loi: khong hien so cu
+    }
+
+    oled.setCursor(0, 24);
+    (void)oled.print("Volt: ");
+    if (voltValid) {
+      (void)oled.print(v, 2);
+      (void)oled.println(" V");
+    } else {
+      (void)oled.println("--");
+    }
+
+    oled.setCursor(0, 35);
+    (void)oled.print(canTimeout ? "CAN:TIMEOUT" : "CAN:OK");
+    (void)oled.println(relayClosed ? "  TAI:ON" : "  TAI:OFF");
+
+    oled.setCursor(0, 47);
+    // MISRA 14.4: so sanh con tro voi nullptr ro rang, khong dung con tro lam bool
+    if ((faults != nullptr) && (strcmp(faults, "NORMAL") != 0)) {
+      (void)oled.print(faults);
+    } else if (warning) {
+      (void)oled.print("WARN: NHIET CAO");
+    } else {
+      (void)oled.print("STATUS: NORMAL");
+    }
+    oled.display();
   }
-
-  oled.setCursor(0, 24);
-  oled.print("Volt: ");
-  if (!timeout) {
-    oled.print(v, 2);
-    oled.println(" V");
-  } else {
-    oled.println("--");
-  }
-
-  oled.setCursor(0, 35);
-  oled.println(timeout ? "CAN: TIMEOUT" : "CAN: ONLINE");
-
-  oled.setCursor(0, 47);
-  if (faults && strcmp(faults, "NORMAL") != 0) {
-    oled.print(faults);
-  } else if (warning) {
-    oled.print("WARN: HIGH TEMP");
-  } else {
-    oled.print("STATUS: NORMAL");
-  }
-  oled.display();
 }
 } // namespace Display
