@@ -1,0 +1,73 @@
+name: CI firmware-hoaianh
+
+on:
+  push:
+    paths:
+      - 'firmware-hoaianh/**'
+      - '.github/workflows/ci-firmware-hoaianh.yml'
+  pull_request:
+    paths:
+      - 'firmware-hoaianh/**'
+      - '.github/workflows/ci-firmware-hoaianh.yml'
+
+jobs:
+  host-tests:
+    name: Test logic trên máy tính (gcc + ASan/UBSan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chạy test
+        run: bash firmware-hoaianh/test/host/run_tests.sh
+      - name: Mô phỏng hệ thống
+        run: bash firmware-hoaianh/test/sim/run_sim.sh
+
+  static-analysis:
+    name: Phân tích tĩnh (cppcheck)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cài cppcheck
+        run: sudo apt-get update && sudo apt-get install -y cppcheck
+      - name: cppcheck - lỗi và cảnh báo (bắt buộc qua)
+        run: |
+          cppcheck --std=c99 --language=c --enable=warning,portability \
+            --error-exitcode=1 --inline-suppr --quiet \
+            -I firmware-hoaianh/minibms/include -I firmware-hoaianh/minibms/src \
+            firmware-hoaianh/minibms/src/protocol/protocol.c \
+            firmware-hoaianh/minibms/src/diagnostics/diag.c \
+            firmware-hoaianh/minibms/src/sensor/sensor_conv.c \
+            firmware-hoaianh/minibms/src/monitoring/monitor_logic.c
+      - name: cppcheck MISRA C:2012 addon (tham khảo, không chặn)
+        continue-on-error: true
+        run: |
+          cppcheck --std=c99 --language=c --addon=misra --quiet \
+            -I firmware-hoaianh/minibms/include -I firmware-hoaianh/minibms/src \
+            firmware-hoaianh/minibms/src/protocol/protocol.c \
+            firmware-hoaianh/minibms/src/diagnostics/diag.c \
+            firmware-hoaianh/minibms/src/sensor/sensor_conv.c \
+            firmware-hoaianh/minibms/src/monitoring/monitor_logic.c
+
+  build:
+    name: Build firmware ${{ matrix.env }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [sensor_node, monitor_node]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.platformio/.cache
+            ~/.platformio/packages
+            ~/.platformio/platforms
+          key: pio-${{ runner.os }}-${{ hashFiles('firmware-hoaianh/minibms/platformio.ini') }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Cài PlatformIO
+        run: pip install --upgrade platformio
+      - name: Build
+        run: pio run -d firmware-hoaianh/minibms -e ${{ matrix.env }}
