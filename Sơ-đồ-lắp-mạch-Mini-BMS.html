@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sơ đồ lắp mạch Mini BMS</title>
+<meta name="claude:search" content="Sơ đồ nối dây cho mô hình Mini BMS gồm hai ESP32 nối nhau qua CAN bus với module SN65HVD230. Có sơ đồ từng node (cảm biến DS18B20, cầu chia áp, OLED, còi, LED, rơ-le), bảng nối chân, danh sách linh kiện cần mua có ô đánh dấu và thứ tự lắp, kiểm tra trước khi cấp điện. Giống một bản vẽ đấu dây kiểu wiring diagram cho breadboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e4eaea);--mut:light-dark(#5b6266,#9aa6a8);--teal:light-dark(#0b5d63,#5fc2c8);--rule:light-dark(#d9dede,#283436);--paper:light-dark(#f6f8f8,#111b1d);--grid:light-dark(#e7ecec,#1a2628);--part:light-dark(#ffffff,#172225);--pcb:light-dark(#1c2a33,#22323c);--v5:light-dark(#c8202b,#ff6b6b);--v33:light-dark(#c96a00,#f5a524);--wtx:light-dark(#1f5fd6,#7aa7ff);--wi2c:light-dark(#7a35d6,#b79bff);--wsig:light-dark(#0b5d63,#5fc2c8);--wdat:light-dark(#a07800,#e3c04a);--wch:light-dark(#b58a00,#f2cc4a);--wcl:light-dark(#178a3e,#4ade80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700;line-height:1.1;margin:0}
+h2{font-size:clamp(24px,3.4vw,34px);margin-bottom:10px}
+main,header,nav{max-width:1240px;margin:0 auto;padding-inline:20px}
+section{padding-block:36px;border-top:1px solid var(--rule)}
+p{max-width:70ch}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}th{font-weight:600;color:var(--mut);font-size:13px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<style>
+header{padding-top:36px;padding-bottom:20px}
+h1{font-size:clamp(32px,5vw,52px);margin-bottom:12px}
+.lede{font-size:17px;color:var(--mut)}
+.warn{border-left:4px solid var(--v5);background:var(--paper);padding:12px 16px;margin-top:16px;max-width:820px}
+nav{display:flex;gap:8px;overflow-x:auto;padding-bottom:14px;position:static}
+nav a{flex:none;color:var(--teal);text-decoration:none;font-weight:600;font-size:14px;border:1px solid var(--rule);border-radius:999px;padding:8px 14px}
+nav a:focus-visible,nav a:hover{border-color:var(--teal)}
+@media(min-width:900px){nav{position:sticky;top:0;background:var(--bg);z-index:2;padding-top:10px}}
+</style>
+<header>
+<h1>Sơ đồ lắp mạch Mini BMS</h1>
+<p class="lede">Hai ESP32 DevKit V1 (bản 30 chân) nói chuyện với nhau qua CAN bus. Node đo đọc điện áp và nhiệt độ, node giám sát hiển thị, báo động và ngắt tải. Chân dùng trong sơ đồ khớp với file <code>config.h</code> trong code.</p>
+<div class="warn"><b>Đọc trước:</b> mọi dây chỉ nối khi đã rút USB. Board ESP32 38 chân có thứ tự chân khác: luôn dò theo <b>chữ in trên board</b> (D34, D5…), không đếm theo vị trí.</div>
+</header>
+<nav aria-label="Mục lục">
+<a href="#mua">Danh sách mua</a><a href="#node-do">Node đo</a><a href="#node-giam-sat">Node giám sát</a><a href="#can">Nối CAN</a><a href="#lap">Thứ tự lắp</a><a href="#mo-phong">Mô phỏng</a><a href="#loi">Lỗi hay gặp</a>
+</nav>
+
+<main>
+
+<style>
+.fig{background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px;border:1px solid var(--rule);border-radius:10px;overflow-x:auto;margin-top:14px}
+.fig svg{display:block;width:100%;min-width:680px;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mut);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:22px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
+svg text{fill:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:13px}
+.w{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.lead{stroke:var(--ink);stroke-width:2}.tx{stroke:var(--wtx)}.i2c{stroke:var(--wi2c)}.sig{stroke:var(--wsig)}.dat{stroke:var(--wdat)}.ch{stroke:var(--wch)}.cl{stroke:var(--wcl)}.p5{stroke:var(--v5)}.p33{stroke:var(--v33)}.pg{stroke:var(--ink)}.dz{stroke:var(--mut);stroke-dasharray:5 4;stroke-width:2}
+.part{fill:var(--part);stroke:var(--ink);stroke-width:1.5}.fillk{fill:var(--ink)}.pcb{fill:var(--pcb)}.mod{fill:#8c979d}.usb{fill:#c3c9cc}.scr{fill:#0a1a24;stroke:#3b5563}.zone{fill:none;stroke:var(--rule);stroke-width:2;stroke-dasharray:6 5}
+svg .pcbt{fill:#fff;font-weight:700;font-size:15px}svg .pcbs{fill:#c9d3d8;font-size:10px}svg .scrt{fill:#7fe3ff;font-size:13px;font-weight:600}
+.pin{stroke:#8d979c;stroke-width:3}.pin.on{stroke:var(--teal);stroke-width:4}
+svg .pl{fill:#b7c3c9;font-size:11px}svg .pl.on{fill:#fff;font-weight:700}
+.tag rect{stroke:none}.tag text{font-size:11px;font-weight:700;fill:#fff}.n5 rect{fill:var(--v5)}.n33 rect{fill:var(--v33)}.ng rect{fill:var(--ink)}.ng text{fill:var(--bg)}
+.dot{fill:var(--ink)}
+svg .wl{fill:var(--teal);font-size:12px;font-weight:600}svg .lbl{font-size:13px}svg .pt{font-weight:700;font-size:14px}svg .ps{font-size:11px;fill:var(--mut)}svg .pi{font-size:11px;font-weight:600}
+.cap{font-size:13px;color:var(--mut);margin-top:6px}
+</style>
+
+<style>
+.bom{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 28px;margin-top:14px}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--rule);cursor:pointer}
+.chk input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--teal);flex:none}
+.chk b{font-weight:600}.chk small{display:block;color:var(--mut);font-size:13px;line-height:1.4}
+.chk .q{margin-left:auto;font-weight:700;color:var(--teal);white-space:nowrap;padding-left:8px}
+.chk:has(input:checked) b{text-decoration:line-through;color:var(--mut)}
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:6px}
+.meter{flex:1 1 200px;height:8px;background:var(--rule);border-radius:4px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--teal)}
+button{font:600 14px Inter,sans-serif;color:var(--teal);background:none;border:1px solid var(--rule);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+</style>
+<section id="mua">
+<h2>Danh sách mua</h2>
+<p>Số lượng đã tính cho cả 2 node, có dư vài con dễ hỏng. Đánh dấu khi đã mua; trang nhớ lại trên máy này.</p>
+<div class="bar"><span id="bomCount">0 / 0 món</span><div class="meter"><i id="bomBar"></i></div><button type="button" id="bomReset">Bỏ đánh dấu</button></div>
+<div class="bom" id="bom"></div>
+</section>
+
+<section id="node-do">
+<h2>Node đo (ESP32 #1, vai CCGM)</h2>
+<p>Đo điện áp “pin” bằng biến trở qua cầu chia áp, đo nhiệt bằng DS18B20, gửi qua CAN. Board vẽ nhìn từ trên, cổng USB ở dưới; chân tô xanh là chân được dùng.</p>
+<div class="fig"><svg id="svgSensor" viewBox="0 0 1000 640" role="img" aria-label="Sơ đồ nối dây node đo"></svg></div>
+<div class="legend"><span style="--c:var(--v5)">5 V (VIN)</span><span style="--c:var(--v33)">3,3 V</span><span style="--c:var(--ink)">GND</span><span style="--c:var(--wtx)">CAN TX/RX</span><span style="--c:var(--wdat)">Dữ liệu DS18B20</span><span style="--c:var(--wsig)">Tín hiệu analog</span><span style="--c:var(--wch)">CANH</span><span style="--c:var(--wcl)">CANL</span></div>
+<p class="cap">Ô màu có chữ 5V / 3V3 / GND là “nhãn nguồn”: các ô cùng tên nối chung vào một dải nguồn trên breadboard.</p>
+<div class="scroll" style="margin-top:18px">
+<table class="stack"><thead><tr><th>Linh kiện</th><th>Chân</th><th>Nối tới</th><th>Ghi chú</th></tr></thead><tbody>
+<tr><td>SN65HVD230</td><td>3V3 · GND</td><td>3V3 · GND của ESP32</td><td>Chỉ cấp 3,3 V</td></tr>
+<tr><td>SN65HVD230</td><td>CTX</td><td>D5 (GPIO5)</td><td>TX nối TX, không đấu chéo như UART</td></tr>
+<tr><td>SN65HVD230</td><td>CRX</td><td>D4 (GPIO4)</td><td></td></tr>
+<tr><td>SN65HVD230</td><td>CANH · CANL</td><td>CANH · CANL node giám sát</td><td>Dây xoắn đôi</td></tr>
+<tr><td>DS18B20</td><td>Đỏ (VDD)</td><td>3V3</td><td>Màu dây có thể khác, xem nhãn</td></tr>
+<tr><td>DS18B20</td><td>Vàng (DATA)</td><td>D15 (GPIO15)</td><td>Trở 4,7 kΩ từ DATA lên 3V3</td></tr>
+<tr><td>DS18B20</td><td>Đen (GND)</td><td>GND</td><td></td></tr>
+<tr><td>Biến trở 10 kΩ</td><td>2 chân ngoài</td><td>5V (VIN) và GND</td><td></td></tr>
+<tr><td>Biến trở 10 kΩ</td><td>Chân giữa</td><td>R1 10 kΩ → điểm giữa</td><td></td></tr>
+<tr><td>Điểm giữa cầu chia</td><td>–</td><td>D34 (GPIO34); R2 10 kΩ → GND; tụ 100 nF → GND</td><td>Đo ≤ 2,5 V trước khi cắm vào D34</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="node-giam-sat">
+<h2>Node giám sát (ESP32 #2, vai G1)</h2>
+<p>Nhận dữ liệu CAN, hiển thị lên OLED, báo LED và còi, đóng/ngắt tải bằng rơ-le. Còi lấy dòng qua transistor, không cấp thẳng từ chân ESP32.</p>
+<div class="fig"><svg id="svgMonitor" viewBox="0 0 1000 620" role="img" aria-label="Sơ đồ nối dây node giám sát"></svg></div>
+<div class="legend"><span style="--c:var(--v5)">5 V (VIN)</span><span style="--c:var(--v33)">3,3 V</span><span style="--c:var(--ink)">GND</span><span style="--c:var(--wtx)">CAN TX/RX</span><span style="--c:var(--wi2c)">I2C</span><span style="--c:var(--wsig)">Điều khiển</span><span style="--c:var(--wch)">CANH</span><span style="--c:var(--wcl)">CANL</span></div>
+<div class="scroll" style="margin-top:18px">
+<table class="stack"><thead><tr><th>Linh kiện</th><th>Chân</th><th>Nối tới</th><th>Ghi chú</th></tr></thead><tbody>
+<tr><td>OLED SSD1306</td><td>GND · VCC</td><td>GND · 3V3</td><td>Loại I2C 4 chân</td></tr>
+<tr><td>OLED SSD1306</td><td>SCL · SDA</td><td>D22 · D21</td><td>Địa chỉ 0x3C</td></tr>
+<tr><td>SN65HVD230</td><td>3V3 · GND · CTX · CRX</td><td>3V3 · GND · D5 · D4</td><td>Giống node đo</td></tr>
+<tr><td>LED 5 mm</td><td>Chân dài (+)</td><td>Trở 330 Ω → D2</td><td>LED xanh trên board cũng nháy theo, bình thường</td></tr>
+<tr><td>LED 5 mm</td><td>Chân ngắn (−)</td><td>GND</td><td></td></tr>
+<tr><td>Còi active 5 V</td><td>+ · −</td><td>5V · cực C của S8050</td><td>Diode 1N4148 song song còi, vạch về phía +</td></tr>
+<tr><td>S8050</td><td>B · E</td><td>Trở 1 kΩ → D25 · GND</td><td>Kiểm tra thứ tự E-B-C theo datasheet loại mua</td></tr>
+<tr><td>Module rơ-le</td><td>IN · VCC · GND</td><td>D26 · 5V · GND</td><td>Gạt jumper sang H (kích mức cao)</td></tr>
+<tr><td>Module rơ-le</td><td>COM · NO</td><td>5V · tải thử → GND</td><td>Dùng NO: rơ-le nhả là tải tắt</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="can">
+<h2>Nối CAN giữa 2 node</h2>
+<p>Chỉ 3 dây: CANH với CANH, CANL với CANL, GND với GND. Hai đầu bus mỗi đầu có một trở 120 Ω, thường đã hàn sẵn trên module.</p>
+<div class="fig"><svg id="svgBus" viewBox="0 0 1000 290" role="img" aria-label="Sơ đồ nối CAN bus giữa hai node"></svg></div>
+<p class="cap">Tắt nguồn, đo giữa CANH và CANL: khoảng 60 Ω là đúng. Ra khoảng 40 Ω là thừa trở (bỏ trở gắn thêm); ra hàng kΩ hoặc vô cực là thiếu trở (gắn thêm 120 Ω ở mỗi đầu).</p>
+</section>
+
+<style>
+ol.steps{list-style:none;padding:0;margin:14px 0 0;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--rule)}
+ol.steps li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--teal);color:var(--bg);display:grid;place-items:center;font-weight:700}
+ol.steps b{display:block}ol.steps span{color:var(--mut);font-size:15px}
+.mistakes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 28px;margin-top:8px}
+.mistakes div{padding:12px 0;border-bottom:1px solid var(--rule)}.mistakes b{color:var(--v5)}
+</style>
+<section id="lap">
+<h2>Thứ tự lắp và kiểm tra</h2>
+<p>Lắp từng khối, kiểm tra xong mới sang khối sau: hỏng ở đâu biết ngay ở đó.</p>
+<ol class="steps">
+<li><div><b>Thử từng ESP32 trước khi cắm gì</b><span>Cắm USB, nạp thử chương trình nhấp nháy LED trên board. Board nào không nạp được thì đổi cáp (cáp chỉ sạc không có dây dữ liệu) hoặc đổi board.</span></div></li>
+<li><div><b>Hàn header cho module nếu cần</b><span>SN65HVD230, OLED, DS18B20 đôi khi bán kèm hàng chân chưa hàn. Nếu không có mỏ hàn, hỏi mua loại đã hàn sẵn.</span></div></li>
+<li><div><b>Cắm ESP32 lên 2 breadboard ghép sát</b><span>ESP32 DevKit rộng, cắm trên 1 tấm thì gần như không còn lỗ trống. Ghép 2 tấm, mỗi hàng chân nằm trên một tấm. Nối VIN vào dải nguồn đỏ (5 V), 3V3 vào dải nguồn bên kia (3,3 V), GND vào cả hai dải xanh. Dán nhãn dải 5 V và 3,3 V để không nhầm.</span></div></li>
+<li><div><b>Node đo: cầu chia áp, chưa nối D34</b><span>Cắm biến trở, R1, R2, tụ 100 nF. Cắm USB, vặn biến trở hết cỡ, đo điểm giữa bằng đồng hồ: phải ≤ 2,5 V. Rút USB rồi mới nối điểm giữa vào D34.</span></div></li>
+<li><div><b>Node đo: DS18B20 và trở 4,7 kΩ</b><span>Dấu hiệu đúng khi chạy code: log in nhiệt độ phòng, nắm đầu dò thì số tăng dần.</span></div></li>
+<li><div><b>Node giám sát: LED, còi, rơ-le, OLED</b><span>Lắp LED và còi trước, rồi rơ-le, cuối cùng OLED. Rơ-le gạt jumper sang H. Nếu module chỉ có loại kích mức thấp, đặt RELAY_ACTIVE_HIGH = false trong config.h.</span></div></li>
+<li><div><b>Lắp 2 module SN65HVD230</b><span>VCC vào dải 3,3 V, tuyệt đối không vào dải 5 V. CTX vào D5, CRX vào D4 ở cả hai board.</span></div></li>
+<li><div><b>Nối 3 dây giữa 2 board</b><span>CANH–CANH, CANL–CANL (xoắn 2 dây với nhau), GND–GND.</span></div></li>
+<li><div><b>Đo trước khi cấp điện</b><span>Rút hết USB. CANH–CANL ≈ 60 Ω. Dải 3,3 V với GND và dải 5 V với GND không được ra 0 Ω (chập). D34 không chạm dải 5 V.</span></div></li>
+<li><div><b>Cấp điện, nạp code, xem log</b><span>Nạp sensor_node vào board 1, monitor_node vào board 2. Đúng khi: board 2 in “RX | U=… T=…”, khoảng 1 giây sau rơ-le “tạch” và tải chạy. Vặn biến trở quá 4,25 V (đo ở chân giữa) thì tải tắt, còi kêu.</span></div></li>
+</ol>
+</section>
+
+<section id="mo-phong">
+<h2>Đã kiểm tra bằng mô phỏng</h2>
+<p>Mô phỏng chạy chính code firmware (logic giám sát, giao thức, quy đổi cảm biến), cộng mô hình ADC có nhiễu, DS18B20 đo 760 ms, OLED chặn vòng lặp 25 ms và rơ-le nhả sau 8 ms.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Kịch bản</th><th>Kết quả</th><th>Yêu cầu</th></tr></thead><tbody>
+<tr><td>Khởi động 3,70 V, 25 °C</td><td>Tải đóng sau 1,76 s</td><td>Chờ đủ 50 khung an toàn</td></tr>
+<tr><td>Quá áp đột ngột 3,70 → 4,40 V (2000 lần)</td><td>Ngắt sau 24–52 ms, trung bình 39 ms</td><td>≤ 100 ms</td></tr>
+<tr><td>Điện áp tăng chậm 0,05 V/s</td><td>Ngắt ở 4,253 V</td><td>Ngưỡng 4,25 V</td></tr>
+<tr><td>Đứng yên 4,20 V có nhiễu, 60 s</td><td>Không ngắt nhầm lần nào</td><td>Không ngắt</td></tr>
+<tr><td>Đứt dây CAN</td><td>Ngắt sau 93 ms, nối lại thì đóng sau 38 ms</td><td>Timeout 100 ms</td></tr>
+<tr><td>Rút DS18B20</td><td>Ngắt sau 36 ms, báo lỗi SENSOR</td><td>Báo lỗi cảm biến</td></tr>
+<tr><td>Nhiệt tăng 1 °C/s</td><td>Ngắt sau 2,8 s (ở 32,8 °C), báo lỗi ROR</td><td>≥ 0,5 °C/s</td></tr>
+<tr><td>Nhiệt tăng chậm 0,2 °C/s</td><td>Ngắt ở 60,2 °C, báo lỗi OT</td><td>Ngưỡng 60 °C</td></tr>
+</tbody></table></div>
+<p class="cap">Mô phỏng điện một chiều: LED 4,0 mA; còi 29 mA, S8050 bão hòa (Vce 0,15 V); GPIO34 tối đa 2,50 V; node giám sát lấy khoảng 360 mA từ USB.</p>
+</section>
+
+<section id="loi">
+<h2>Lỗi hay gặp</h2>
+<div class="mistakes">
+<div><b>Đấu chéo TX/RX.</b> CAN không như UART: D5 vào CTX, D4 vào CRX.</div>
+<div><b>Cấp 5 V cho SN65HVD230.</b> Module này dùng 3,3 V. Cấp nhầm có thể làm hỏng module.</div>
+<div><b>Quên nối GND giữa 2 board.</b> Bus chạy chập chờn hoặc không nhận khung nào.</div>
+<div><b>Nhầm chân transistor.</b> S8050 là E-B-C (mặt phẳng hướng vào mình, chân chĩa xuống). P2N2222A lại là C-B-E. Tra đúng loại đã mua.</div>
+<div><b>Cắm ngược LED.</b> Chân dài là cực dương, đi về phía trở 330 Ω.</div>
+<div><b>Rơ-le không nhả hẳn.</b> Module kích mức thấp với ESP32 3,3 V hay bị vậy: chọn loại có jumper H/L, gạt H.</div>
+<div><b>OLED không lên hình hoặc chập chờn.</b> Kiểm tra SDA–D21, SCL–D22, địa chỉ 0x3C (một số màn là 0x3D). Module dùng trở kéo lên 10 kΩ thì I2C 400 kHz hơi sát giới hạn: thử đổi CFG_I2C_CLOCK_HZ về 100000.</div>
+<div><b>Nhiệt độ báo lỗi.</b> Thiếu trở 4,7 kΩ kéo lên hoặc dây DATA lỏng.</div>
+</div>
+</section>
+
+</main>
+
+<script>
+{
+const T=(x,y,t,c='',a='start')=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${t}</text>`;
+const W=(p,c)=>`<polyline class="w ${c}" points="${p.map(q=>q.join(',')).join(' ')}"/>`;
+const D=(x,y)=>`<circle class="dot" cx="${x}" cy="${y}" r="4"/>`;
+const NC={'5V':'n5','3V3':'n33','GND':'ng'};
+function tag(x,y,n,d){const w=48,h=18;let rx=x-w/2,ry=y+2;
+ if(d==='l'){rx=x-w-2;ry=y-h/2}else if(d==='r'){rx=x+2;ry=y-h/2}else if(d==='u'){ry=y-h-2}
+ return `<g class="tag ${NC[n]}"><rect x="${rx}" y="${ry}" width="${w}" height="${h}" rx="9"/><text x="${rx+w/2}" y="${ry+13}" text-anchor="middle">${n}</text></g>`}
+function res(x,y,v,lab,len,lx,ly,la){const b=len-24;
+ const s=v?`<line class="w lead" x1="${x}" y1="${y-len/2}" x2="${x}" y2="${y+len/2}"/><rect class="part" x="${x-7}" y="${y-b/2}" width="14" height="${b}" rx="2"/>`
+ :`<line class="w lead" x1="${x-len/2}" y1="${y}" x2="${x+len/2}" y2="${y}"/><rect class="part" x="${x-b/2}" y="${y-7}" width="${b}" height="14" rx="2"/>`;
+ return s+(lab?T(lx,ly,lab,'lbl',la):'')}
+const PL=['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'];
+const PR=['D23','D22','TX0','RX0','D21','D19','D18','D5','TX2','RX2','D4','D2','D15','GND','3V3'];
+function esp(u){
+ let s=`<rect class="pcb" x="330" y="66" width="160" height="494" rx="10"/><rect class="mod" x="365" y="78" width="90" height="70" rx="4"/>`+T(410,110,'ESP32','pcbt','middle')+T(410,128,'WROOM-32','pcbs','middle')+T(410,300,'DevKit V1','pcbs','middle')+T(410,315,'30 chân','pcbs','middle')+`<rect class="usb" x="392" y="548" width="36" height="20" rx="3"/>`+T(410,540,'USB','pcbs','middle');
+ PL.forEach((p,i)=>{const y=100+i*30,o=u.includes(p);s+=`<line class="pin${o?' on':''}" x1="300" y1="${y}" x2="330" y2="${y}"/>`+T(338,y+4,p,'pl'+(o?' on':''))});
+ PR.forEach((p,i)=>{const y=100+i*30,o=u.includes(p);s+=`<line class="pin${o?' on':''}" x1="490" y1="${y}" x2="520" y2="${y}"/>`+T(482,y+4,p,'pl'+(o?' on':''),'end')});
+ return s}
+function canMod(){
+ return `<rect class="part" x="640" y="280" width="160" height="140" rx="6"/>`+T(705,345,'SN65HVD230','pt','middle')+T(705,363,'CAN transceiver','ps','middle')+T(705,388,'120 Ω thường có sẵn','ps','middle')
+ +T(648,314,'CTX','pi')+T(648,404,'CRX','pi')+T(792,299,'3V3','pi','end')+T(792,329,'GND','pi','end')+T(792,364,'CANH','pi','end')+T(792,399,'CANL','pi','end')
+ +W([[520,310],[640,310]],'tx')+W([[520,400],[640,400]],'tx')+T(580,302,'D5 → CTX','wl','middle')+T(580,392,'D4 ← CRX','wl','middle')
+ +tag(800,295,'3V3','r')+tag(800,325,'GND','r')
+ +W([[800,360],[985,360]],'ch')+W([[800,395],[985,395]],'cl')+T(980,352,'CANH → board kia','wl','end')+T(980,414,'CANL → board kia','wl','end')}
+
+/* ---------- Node đo ---------- */
+let s=esp(['D34','VIN','GND','D5','D4','D15','3V3']);
+s+=T(20,66,'Biến trở 10 kΩ','pt')+T(20,82,'giả lập pin 0–5 V','ps');
+s+=`<rect class="part" x="70" y="120" width="20" height="140" rx="3"/><polygon class="fillk" points="93,190 107,183 107,197"/>`;
+s+=W([[80,120],[80,104]],'p5')+tag(80,104,'5V','u')+W([[80,260],[80,276]],'pg')+tag(80,276,'GND','d');
+s+=W([[107,190],[130,190]],'sig')+res(160,190,false,'R1 10 kΩ',60,160,176,'middle')+W([[190,190],[300,190]],'sig')+D(225,190)+D(275,190);
+s+=W([[225,190],[225,215]],'sig')+res(225,245,true,'R2 10 kΩ',60,213,249,'end')+W([[225,275],[225,290]],'pg')+tag(225,290,'GND','d');
+s+=W([[275,190],[275,238]],'sig')+`<line class="w lead" x1="261" y1="238" x2="289" y2="238"/><line class="w lead" x1="261" y1="246" x2="289" y2="246"/>`+W([[275,246],[275,290]],'pg')+tag(275,290,'GND','d')+T(275,330,'100 nF (nên có)','ps','middle');
+s+=T(20,380,'Điểm giữa cầu chia:','pt')+T(20,398,'≤ 2,5 V vào D34 (GPIO34).','lbl')+T(20,416,'Đo bằng đồng hồ trước','lbl')+T(20,434,'khi cắm dây vào D34.','lbl');
+s+=tag(300,490,'GND','l')+tag(300,520,'5V','l')+T(298,548,'VIN = 5 V từ USB','ps','end');
+s+=canMod()+tag(520,490,'GND','r')+tag(520,520,'3V3','r');
+s+=W([[520,460],[600,460],[600,530],[870,530]],'dat')+T(735,522,'DATA','wl','middle');
+s+=T(925,445,'DS18B20 (đầu dò)','pt','middle')+`<rect class="part" x="870" y="455" width="110" height="150" rx="6"/>`+T(878,484,'VDD đỏ','pi')+T(878,534,'DATA vàng','pi')+T(878,584,'GND đen','pi');
+s+=W([[870,480],[800,480]],'p33')+tag(800,480,'3V3','l')+W([[870,580],[800,580]],'pg')+tag(800,580,'GND','l');
+s+=res(830,505,true,'4,7 kΩ',50,820,509,'end')+D(830,480)+D(830,530);
+document.getElementById('svgSensor').innerHTML=s;
+
+/* ---------- Node giám sát ---------- */
+s=esp(['D25','D26','D22','D21','D5','D4','D2','GND','VIN','3V3']);
+s+=`<rect class="part" x="640" y="80" width="170" height="160" rx="6"/><rect class="scr" x="700" y="96" width="98" height="66" rx="2"/>`+T(749,126,'3.712 V','scrt','middle')+T(749,146,'25.31 C','scrt','middle');
+s+=T(745,192,'OLED SSD1306','pt','middle')+T(745,210,'0,96" I2C · 0x3C','ps','middle')+T(648,134,'SCL','pi')+T(648,164,'VCC','pi')+T(648,194,'GND','pi')+T(648,224,'SDA','pi');
+s+=W([[520,130],[640,130]],'i2c')+T(580,122,'D22 → SCL','wl','middle')+W([[520,220],[640,220]],'i2c')+T(580,212,'D21 → SDA','wl','middle')+tag(640,160,'3V3','l')+tag(640,190,'GND','l');
+s+=canMod();
+s+=W([[520,430],[560,430],[560,470],[580,470]],'sig')+res(610,470,false,'330 Ω',60,610,456,'middle')+W([[640,470],[660,470]],'sig');
+s+=`<polygon class="part" points="660,458 660,482 684,470"/><line class="w lead" x1="686" y1="458" x2="686" y2="482"/><line class="w lead" x1="676" y1="452" x2="686" y2="440"/><line class="w lead" x1="684" y1="456" x2="694" y2="444"/>`;
+s+=W([[686,470],[720,470]],'pg')+tag(720,470,'GND','r')+T(673,436,'LED','lbl','middle')+T(640,500,'chân dài (+) về phía trở','ps');
+s+=tag(520,490,'GND','r')+tag(520,520,'3V3','r');
+/* còi + transistor */
+s+=W([[300,310],[250,310]],'sig')+res(220,310,false,'1 kΩ',60,220,296,'middle')+W([[190,310],[172,310]],'sig');
+s+=`<circle class="part" cx="163" cy="310" r="22"/><line class="w lead" x1="172" y1="298" x2="172" y2="322" style="stroke-width:3"/><line class="w lead" x1="172" y1="303" x2="154" y2="292"/><line class="w lead" x1="172" y1="317" x2="154" y2="328"/><polygon class="fillk" points="154,328 164.6,326.2 160.4,319.4"/>`;
+s+=W([[154,292],[154,250]],'sig')+W([[154,328],[154,345],[124,345]],'pg')+tag(124,345,'GND','l')+T(124,314,'S8050','lbl','end')+T(146,284,'C','ps','end')+T(180,330,'B','ps')+T(146,342,'E','ps','end');
+s+=`<rect class="part" x="126" y="200" width="56" height="50" rx="5"/>`+T(154,222,'CÒI','pt','middle')+T(154,238,'5 V','ps','middle')+T(131,212,'+','pi')+T(131,247,'−','pi');
+s+=W([[154,200],[154,172]],'p5')+tag(154,172,'5V','u')+D(154,186)+D(154,262);
+s+=W([[154,186],[210,186],[210,210]],'dz')+`<line class="w lead" x1="200" y1="210" x2="220" y2="210"/><polygon class="part" points="200,232 220,232 210,212"/>`+W([[210,232],[210,262],[154,262]],'dz')+T(228,222,'1N4148','lbl')+T(228,238,'(nên có)','ps');
+/* rơ-le */
+s+=`<rect class="part" x="20" y="380" width="160" height="110" rx="6"/>`+T(80,418,'Rơ-le 5 V','pt','middle')+T(80,435,'opto, jumper H','ps','middle')+T(172,404,'IN','pi','end')+T(172,434,'VCC','pi','end')+T(172,464,'GND','pi','end')+T(60,482,'COM','pi','middle')+T(140,482,'NO','pi','middle');
+s+=W([[300,340],[260,340],[260,400],[180,400]],'sig')+T(228,393,'D26','wl','middle')+tag(180,430,'5V','r')+tag(180,460,'GND','r');
+s+=W([[60,490],[60,512]],'p5')+tag(60,512,'5V','d')+W([[140,490],[140,512]],'sig')+`<circle class="part" cx="140" cy="530" r="18"/>`+T(140,535,'M','pt','middle')+W([[140,548],[140,566]],'pg')+tag(140,566,'GND','d')+T(166,560,'Tải thử','lbl')+T(166,576,'quạt / LED 5 V','ps');
+s+=tag(300,490,'GND','l')+tag(300,520,'5V','l')+T(298,600,'VIN = 5 V từ USB','ps','end');
+document.getElementById('svgMonitor').innerHTML=s;
+
+/* ---------- CAN bus ---------- */
+s=T(500,28,'Tắt nguồn, đo giữa CANH và CANL ≈ 60 Ω','wl','middle');
+s+=`<rect class="zone" x="15" y="45" width="260" height="190" rx="10"/><rect class="zone" x="725" y="45" width="260" height="190" rx="10"/>`;
+s+=T(30,68,'Node đo (ESP32 #1)','pt')+T(970,68,'Node giám sát (ESP32 #2)','pt','end');
+s+=`<rect class="pcb" x="30" y="85" width="72" height="120" rx="6"/><rect class="pcb" x="898" y="85" width="72" height="120" rx="6"/>`+T(66,150,'ESP32','pcbt','middle')+T(934,150,'ESP32','pcbt','middle');
+s+=`<rect class="part" x="140" y="82" width="120" height="126" rx="6"/><rect class="part" x="740" y="82" width="120" height="126" rx="6"/>`+T(185,100,'SN65HVD230','ps','middle')+T(815,100,'SN65HVD230','ps','middle');
+s+=W([[102,125],[140,125]],'tx')+W([[102,160],[140,160]],'tx')+W([[898,125],[860,125]],'tx')+W([[898,160],[860,160]],'tx');
+s+=res(240,145,true,'120 Ω',70,232,149,'end')+res(760,145,true,'120 Ω',70,768,149,'start')+D(240,110)+D(240,180)+D(760,110)+D(760,180);
+let h=[[240,110],[330,110],[360,130]],l=[[240,180],[330,180],[360,160]];
+for(let x=360;x<=600;x+=4){const c=15*Math.cos(Math.PI*(x-360)/40);h.push([x,145-c]);l.push([x,145+c])}
+h.push([630,110],[760,110]);l.push([630,180],[760,180]);
+s+=W(h,'ch')+W(l,'cl')+T(300,102,'CANH','wl','middle')+T(300,198,'CANL','wl','middle')+T(700,102,'CANH','wl','middle')+T(700,198,'CANL','wl','middle')+T(480,202,'xoắn đôi, càng ngắn càng tốt','ps','middle');
+s+=W([[66,205],[66,262],[934,262],[934,205]],'pg')+T(500,255,'GND chung giữa 2 board (bắt buộc)','wl','middle')+T(66,282,'USB → máy tính','ps','middle')+T(934,282,'USB → máy tính','ps','middle');
+document.getElementById('svgBus').innerHTML=s;
+
+/* ---------- Danh sách mua ---------- */
+const BOM=[
+['ESP32 DevKit V1 30 chân (ESP32-WROOM-32)','2','Chọn bản 30 chân để khớp sơ đồ'],
+['Cáp USB có dây dữ liệu','2','Đúng loại cổng của board (micro-USB hoặc Type-C)'],
+['Module SN65HVD230 (CAN 3,3 V)','2','Xem có trở 120 Ω hàn sẵn không'],
+['DS18B20 đầu dò chống nước','1','Dây 3 màu: đỏ, vàng, đen'],
+['OLED 0,96" SSD1306 I2C 4 chân','1','Loại GND-VCC-SCL-SDA, không lấy bản SPI 7 chân'],
+['Còi active 5 V','1','Loại cấp điện là tự kêu (có mạch dao động)'],
+['Transistor S8050 (hoặc 2N2222)','2','1 con dự phòng'],
+['LED 5 mm đỏ','2','1 con dự phòng'],
+['Module rơ-le 1 kênh 5 V có opto','1','Ưu tiên loại có jumper chọn H/L'],
+['Quạt 5 V nhỏ hoặc LED 5 V','1','Làm tải thử'],
+['Biến trở 10 kΩ cắm breadboard','1','Loại 3 chân'],
+['Điện trở 10 kΩ','3','2 cho cầu chia + 1 dự phòng'],
+['Điện trở 4,7 kΩ · 1 kΩ · 330 Ω','1 mỗi loại','Kéo lên DS18B20 · chân B · LED'],
+['Điện trở 120 Ω','2','Chỉ cần nếu module CAN chưa có sẵn'],
+['Tụ gốm 100 nF (104)','2','Lọc nhiễu chân ADC'],
+['Diode 1N4148','1','Bảo vệ transistor của còi'],
+['Breadboard 830 lỗ','2–4','Mỗi ESP32 cần 2 tấm ghép cho thoải mái'],
+['Dây cắm đực–đực','40','Thêm 20 dây đực–cái nếu module có chân đực'],
+['Đồng hồ vạn năng','1','Nếu chưa có: dùng đo nguồn và trở 60 Ω'],
+];
+const box=document.getElementById('bom');const KEY='minibms-bom-v1';let saved={};
+try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){saved={}}
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+box.innerHTML=BOM.map((b,i)=>`<label class="chk"><input type="checkbox" id="b${i}" ${saved['b'+i]?'checked':''}><div><b>${esc(b[0])}</b><small>${esc(b[2])}</small></div><span class="q">× ${esc(b[1])}</span></label>`).join('');
+function upd(){const all=box.querySelectorAll('input'),n=[...all].filter(c=>c.checked).length;document.getElementById('bomCount').textContent=`${n} / ${all.length} món`;document.getElementById('bomBar').style.width=(100*n/all.length)+'%'}
+box.addEventListener('change',e=>{saved[e.target.id]=e.target.checked;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(err){}upd()});
+document.getElementById('bomReset').addEventListener('click',()=>{saved={};box.querySelectorAll('input').forEach(c=>c.checked=false);try{localStorage.removeItem(KEY)}catch(err){}upd()});
+upd();
+}
+</script>
+</body>
+</html>
