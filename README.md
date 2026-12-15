@@ -27,7 +27,7 @@ Quy ước làm việc: [CONTRIBUTING.md](CONTRIBUTING.md) · Lịch sử thay �
  │ DS18B20  ──► GPIO15    │                    │ GPIO21/22 ──► OLED      │
  │ Chia áp  ──► GPIO34    │                    │ GPIO2     ──► LED       │
  │ (ADC)                  │                    │ GPIO25    ──► Còi       │
- │                        │                    │ GPIO26    ──► Rơ-le NO  │──► tải thử
+ │                        │                    │ GPIO26/27 ──► Rơ-le NO  │──► tải thử
  │ GPIO5/4 ◄─► SN65HVD230 │══ CANH / CANL ═════│ SN65HVD230 ◄─► GPIO5/4  │
  └────────────────────────┘  500 kbps, 120 Ω   └─────────────────────────┘
                              ở hai đầu bus
@@ -59,55 +59,56 @@ Bit timing (ESP-IDF `TWAI_TIMING_CONFIG_500KBITS`, APB 80 MHz): BRP = 8 → Tq =
 | Nhiệt tăng nhanh | ≥ 0,5 °C/s | ≤ 0,3 °C/s |
 | Cảnh báo sớm (không ngắt) | T ≥ 50 °C: LED nhấp nháy | T ≤ 48 °C |
 
-- Có lỗi bất kỳ: LED sáng, còi kêu, **rơ-le nhả** (fail-safe: mất nguồn hay khởi động lại cũng là nhả).
-- Thời gian phản ứng lý thuyết: 2 khung × 20 ms = 40 ms < mục tiêu 100 ms.
+- Có lỗi bất kỳ: LED sáng, còi kêu, **rơ-le nhả** (fail-safe: mất nguồn hay khởi động lại cũng là nhả, kéo cả `GPIO26` và `GPIO27` về mức nhả trước khi bật `OUTPUT`).
+- Thời gian phản ứng lý thuyết: 2 khung × 20 ms = 40 ms < mục tiêu 100 ms (nhiệt độ bị giới hạn thêm bởi thời gian chuyển đổi 750 ms của DS18B20).
 - **Watchdog** 1 s trên cả 2 node: `loop()` treo thì ESP32 tự khởi động lại.
-- Ngưỡng nằm trong [`minibms/include/config.h`](minibms/include/config.h).
+- Ngưỡng và chân cắm nằm trong [`include/config.h`](include/config.h).
 
 ## Cấu trúc thư mục
 
 ```
-minibms/                 Firmware (PlatformIO, Arduino, ESP32)
-  include/config.h       Chân, ngưỡng, chu kỳ
-  src/main.cpp           Chọn node theo NODE_SENSOR / NODE_MONITOR
-  src/sensor/            DS18B20 + ADC
-  src/can_bus/           Driver TWAI (CAN của ESP32)
-  src/protocol/          Mã hóa/giải mã khung
-  src/monitoring/        Logic node giám sát (2/50 khung, timeout, rơ-le)
-  src/diagnostics/       Cờ lỗi
-  src/display/           OLED SSD1306
-  src/alert/             LED, còi, rơ-le
-  src/watchdog/          Task watchdog
-  docs/MISRA_NOTES.md    Quy tắc MISRA C:2012 đã áp dụng
-docs/                    Ý tưởng, yêu cầu, thiết kế, khảo sát
+platformio.ini           Cấu hình PlatformIO (sensor_node, monitor_node, native)
+include/                 Header dùng chung và cấu hình chân/ngưỡng (config.h)
+src/
+  main.cpp               Chọn node theo NODE_SENSOR / NODE_MONITOR
+  sensor/                DS18B20 + ADC (trung bình 16 mẫu)
+  can_bus/               Driver TWAI (CAN của ESP32)
+  protocol/              Mã hóa/giải mã khung 0x101 / 0x102 / 0x103
+  monitoring/            Logic node giám sát (2/50 khung, timeout, heartbeat, rơ-le)
+  diagnostics/           Cờ lỗi dạng bitmask
+  display/               OLED SSD1306 (I2C 400 kHz)
+  alert/                 LED, còi theo mức cảnh báo
+  relay/                 Điều khiển rơ-le fail-safe (GPIO26/27)
+  watchdog/              Task watchdog 1 s
+docs/                    Ý tưởng, yêu cầu, thiết kế, khảo sát, MISRA_NOTES.md
 hardware/                Linh kiện, sơ đồ nối dây
-test/                    Kết quả kiểm thử; test/host = test logic chạy trên máy tính
-.github/                 CI, mẫu Issue và Pull Request
+test/                    Kết quả kiểm thử; mocks/ + test_bms/ (Unity test trên máy tính)
+.github/workflows/ci.yml CI tự động chạy unit test và build 2 firmware
 ```
 
 ## Build, nạp, kiểm thử
 
-1. Cài VS Code và extension **PlatformIO IDE**, mở thư mục `minibms/`.
+1. Cài VS Code và extension **PlatformIO IDE**, mở thư mục gốc dự án.
 2. Nạp node đo: `pio run -e sensor_node -t upload`
 3. Nạp node giám sát: `pio run -e monitor_node -t upload`
 4. Xem log: `pio device monitor -b 115200` (node đo in `TX | ...`, node giám sát in `RX | ...`).
-5. Test logic trên máy tính (cần `g++`): `bash test/host/run_tests.sh`
+5. Chạy Unit Test trên máy tính (không cần board): `pio test -e native` (33 test case giả lập CAN/GPIO/OLED/Watchdog).
 
-Mỗi lần push, GitHub Actions tự chạy test logic và build cả 2 firmware (tab **Actions**).
+Mỗi lần push, GitHub Actions tự chạy `pio test -e native` và build cả 2 firmware (tab **Actions**).
 
 ## Chuẩn lập trình
 
-MISRA C:2012 cho các quy tắc dùng chung được giữa C và C++ (code viết bằng C++/Arduino). Danh sách quy tắc và ngoại lệ: [minibms/docs/MISRA_NOTES.md](minibms/docs/MISRA_NOTES.md).
+MISRA C:2012 cho các quy tắc dùng chung được giữa C và C++ (code viết bằng C++/Arduino). Danh sách quy tắc và ngoại lệ: [docs/MISRA_NOTES.md](docs/MISRA_NOTES.md).
 
-## Tiến độ (08/12/2026)
+## Tiến độ
 
-- [x] Khung dự án PlatformIO, 2 cấu hình build
+- [x] Khung dự án PlatformIO ở thư mục gốc, tách `sensor_node` / `monitor_node` / `native`
 - [x] Đọc DS18B20 và điện áp qua ADC
-- [x] Giao thức CAN 0x101 / 0x102 / 0x103 theo đặc tả nhóm
+- [x] Giao thức CAN 0x101 / 0x102 / 0x103 theo đặc tả nhóm EMUS G1
 - [x] Ngưỡng quá áp, thấp áp, quá nhiệt; xác nhận 2 khung, phục hồi 50 khung
-- [x] Timeout CAN 100 ms, heartbeat, phát hiện bộ đếm đứng
-- [x] Rơ-le fail-safe, OLED, LED, còi, watchdog
-- [x] Áp dụng MISRA C:2012; test logic 23 trường hợp; CI
+- [x] Timeout CAN 100 ms, heartbeat 150 ms, phát hiện bộ đếm đứng
+- [x] Module `relay` fail-safe (GPIO26/27), OLED I2C 400 kHz, LED, còi, watchdog 1 s
+- [x] Áp dụng MISRA C:2012; 33 unit test `pio test -e native`; GitHub Actions CI
 - [ ] Lắp phần cứng và chạy thử trên 2 board
 - [ ] Hiệu chuẩn điện áp và nhiệt độ (mục tiêu ±1 °C)
 - [ ] Đo thời gian ngắt thực tế bằng Logic Analyzer (mục tiêu ≤ 100 ms)

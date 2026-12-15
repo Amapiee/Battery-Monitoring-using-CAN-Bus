@@ -31,7 +31,7 @@
 | OLED SDA, SCL | GPIO21, GPIO22 | VCC 3V3 |
 | GPIO2 → 330 Ω → LED → GND | | |
 | GPIO25 → 1 kΩ → B (S8050) | E → GND, C → cực âm còi | cực dương còi → 5V |
-| GPIO26 | IN của module rơ-le | VCC 5V (VIN), GND; nếu module kích mức thấp thì đặt `RELAY_ACTIVE_HIGH = false` |
+| GPIO26, GPIO27 | IN của module rơ-le | VCC 5V (VIN), GND; cả 2 chân lái cùng mức, gắn trở kéo xuống 10 kΩ; nếu module kích mức thấp thì đặt `RELAY_ON_LEVEL = LOW` |
 | 5V → COM rơ-le, NO → tải thử → GND | | rơ-le nhả = tải tắt (fail-safe) |
 
 ## Tài liệu tham khảo

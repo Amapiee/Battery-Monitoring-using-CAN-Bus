@@ -8,7 +8,7 @@
 ```
 
 ## Phần mềm
-Hai node dùng chung một mã nguồn, chọn vai trò lúc build bằng cờ `NODE_SENSOR` hoặc `NODE_MONITOR` (`minibms/platformio.ini`).
+Hai node dùng chung một mã nguồn, chọn vai trò lúc build bằng cờ `NODE_SENSOR` hoặc `NODE_MONITOR` (`platformio.ini`).
 
 | Module | Vai trò |
 | --- | --- |
@@ -17,8 +17,9 @@ Hai node dùng chung một mã nguồn, chọn vai trò lúc build bằng cờ `
 | `protocol` | Mã hóa/giải mã số nguyên 16 bit little-endian |
 | `monitoring` | Nhận khung, xác nhận 2 khung / phục hồi 50 khung, timeout, heartbeat, rơ-le, khung trạng thái |
 | `diagnostics` | Lưu cờ lỗi dạng bitmask, tạo chuỗi tóm tắt không cấp phát động |
-| `display` | Vẽ OLED mỗi 250 ms |
-| `alert` | LED, còi theo mức NONE / WARNING / CRITICAL; rơ-le |
+| `display` | Vẽ OLED mỗi 250 ms (I2C 400 kHz) |
+| `alert` | LED, còi theo mức NONE / WARNING / CRITICAL |
+| `relay` | Rơ-le ngắt tải fail-safe (GPIO26/27) |
 | `watchdog` | Task watchdog 1 s cho `loop()` |
 
 ## Ánh xạ từ EMUS G1

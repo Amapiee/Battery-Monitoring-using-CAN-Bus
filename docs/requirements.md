@@ -22,5 +22,5 @@ Nguồn: slide "Yêu cầu & đặc tả kỹ thuật" và "Đặc tả mục ti
 | N2 | Sai số nhiệt độ ±1 °C sau hiệu chuẩn | So với nhiệt kế tham chiếu |
 | N3 | Chạy ổn định liên tục ≥ 2 giờ | Chạy thử, ghi log |
 | N4 | Watchdog chống treo phần mềm | Đã bật, 1 s |
-| N5 | Code chia module, theo MISRA C:2012 (phần áp dụng cho C++) | Review, `test/host/run_tests.sh` |
+| N5 | Code chia module, theo MISRA C:2012 (phần áp dụng cho C++) | Review, `pio test -e native` |
 | N6 | Không cấp phát động, không `delay()` trong `loop()` | Review |

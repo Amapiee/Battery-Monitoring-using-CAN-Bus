@@ -1,37 +1,16 @@
 # Kiểm thử
 
-## 1. Test logic trên máy tính (08/12/2026)
-Logic node giám sát chạy trên máy tính với khung CAN và `millis()` giả lập; biên dịch cả 2 node bằng `g++ -Wall -Wextra -Wpedantic -Wconversion` không lỗi, không cảnh báo.
+## 1. Unit test trên máy tính (`pio test -e native`)
+Logic giao thức, chẩn đoán lỗi, node giám sát và module rơ-le chạy trên máy tính với CAN, OLED, GPIO, Watchdog và `millis()` giả lập trong `test/mocks/`.
 
-Chạy: `bash test/host/run_tests.sh` (cũng chạy tự động trên GitHub Actions). Kết quả: **23/23 đạt**.
+Chạy: `pio test -e native` (cũng chạy tự động trên GitHub Actions cùng với build 2 firmware ESP32). Kết quả: **33/33 đạt**.
 
-| # | Kịch bản | Kết quả |
+| Nhóm test | Số case | Nội dung chính |
 | --- | --- | --- |
-| 1 | Khởi động: rơ-le nhả | Đạt |
-| 2 | 1,5 s đầu chưa có khung: chưa báo mất CAN | Đạt |
-| 3 | Sau 2 s không có khung: mất CAN, rơ-le nhả | Đạt |
-| 4 | 3,70 V / 25 °C: bình thường, rơ-le đóng | Đạt |
-| 5 | 4,30 V một khung: chưa ngắt | Đạt |
-| 6 | 4,30 V hai khung: quá áp, ngắt tải | Đạt |
-| 7 | 49 khung an toàn: vẫn ngắt | Đạt |
-| 8 | Khung an toàn thứ 50: đóng lại | Đạt |
-| 9 | 4,20 V sau khi ngắt: không đóng lại | Đạt |
-| 10 | Về 3,70 V đủ 50 khung: đóng lại | Đạt |
-| 11 | 2,70 V hai khung: thấp áp | Đạt |
-| 12 | Thấp áp phục hồi sau 50 khung | Đạt |
-| 13 | 61 °C hai khung: quá nhiệt | Đạt |
-| 14 | 57 °C: giữ ngắt | Đạt |
-| 15 | Về 25 °C: hết lỗi | Đạt |
-| 16 | Ngừng gửi 90 ms: chưa timeout | Đạt |
-| 17 | Ngừng gửi > 100 ms: mất CAN, nhả rơ-le | Đạt |
-| 18 | Bộ đếm không đổi (node đo treo): coi như mất dữ liệu | Đạt |
-| 19 | Nhận `0x7FFF`: lỗi cảm biến, nhả rơ-le | Đạt |
-| 20 | Mất heartbeat > 150 ms: mất CAN | Đạt |
-| 21 | Gửi khung trạng thái `0x102` | Đạt |
-| 22 | Mã hóa/giải mã `int16` âm | Đạt |
-| 23 | Little-endian: byte thấp trước | Đạt |
-
-Ngoài ra, cả 2 node biên dịch với `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Werror` không lỗi.
+| `test_protocol` | 4 | Đóng gói/giải mã `uint16`/`int16` little-endian (kể cả số âm), kiểm tra hằng số `0x101`/`0x102`/`0x103` |
+| `test_diagnostics` | 4 | Trạng thái ban đầu `NORMAL`, bật/tắt cờ lỗi, `summary()` không thừa khoảng trắng, bỏ qua ID không hợp lệ |
+| `test_monitoring` | 24 | Fail-safe khởi động, startup grace 2 s, đáp ứng 40 ms, quá áp (> 4,25 V) / thấp áp (< 2,80 V) / quá nhiệt (> 60 °C) 2 khung, trễ 4,20 V / 2,95 V / 57 °C, phục hồi 50 khung an toàn, cảnh báo sớm 50/48 °C, tốc độ tăng nhiệt ≥ 0,5 / ≤ 0,3 °C/s, lỗi cảm biến `0x7FFF`, timeout CAN 100 ms, mất heartbeat 150 ms, đứng bộ đếm, bỏ qua khung extended/RTR, gửi `0x102`, làm mới OLED 250 ms |
+| `test_relay` | 1 | `Relay::begin()` luôn nhả tải trên cả GPIO26/27, `Relay::update()` theo cờ cho phép tải |
 
 ## 2. Trên phần cứng (chưa làm)
 | # | Kịch bản | Cách làm | Mục tiêu | Kết quả |
