@@ -3,15 +3,15 @@
 #include "driver/twai.h"
 
 namespace CanBus {
-/** Install and start the ESP32 TWAI driver at CAN_BITRATE. */
+/** Cai dat va khoi dong driver TWAI ESP32 o toc do CAN_BITRATE. */
 bool begin();
 
-/** Transmit a standard 11-bit CAN frame (0..8 bytes). */
+/** Truyen khung CAN chuan 11-bit (0..8 byte). */
 bool send(uint32_t id, const uint8_t *data, uint8_t length);
 
-/** Receive a CAN frame with timeout_ms wait. */
+/** Nhan khung CAN voi thoi gian cho timeout_ms. */
 bool receive(twai_message_t &message, uint32_t timeout_ms = 10);
 
-/** Recover TWAI controller automatically if it enters BUS_OFF or STOPPED state. */
+/** Tu dong khoi phuc bo dieu khien TWAI neu roi vao trang thai BUS_OFF hoac STOPPED. */
 void pollRecovery();
 } // namespace CanBus

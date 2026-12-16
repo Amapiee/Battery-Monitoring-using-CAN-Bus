@@ -6,32 +6,17 @@ Hệ thống giám sát thông số pin và cảnh báo an toàn trên xe điệ
 
 Bài tập lớn môn **Hệ thống nhúng và Môi trường phát triển**, lớp ET-E9, Nhóm 6.
 
-> Đây là mô hình học tập điện áp thấp, **không phải BMS thật**. Không nối vào pin xe hay bộ pin điện áp cao.
+Phiên bản hiện tại dùng biến trở mô phỏng 1 cell để tập trung kiểm chứng kiến trúc truyền thông CAN 2-node và logic bảo vệ fail-safe, chưa tích hợp cảm biến dòng (ACS712/INA219) và IC đo đa cell chuyên dụng (AFE).
 
 ## Thành viên
-
-| Thành viên | MSSV | Vai trò | Phụ trách |
-| --- | --- | --- | --- |
-| Trần Nhật Huy (trưởng nhóm) | 202414917 | CAN Bus & Communication | Cấu hình TWAI, transceiver, khung/ID CAN, truyền nhận giữa 2 ESP32 |
-| Đặng Quang Minh | 202414935 | Hardware & Sensor | Kết nối ESP32, cảm biến nhiệt, đo điện áp, OLED, LED/còi; kiểm tra mạch và nguồn |
-| Phan Hoài Anh | 202414885 | Monitoring & Firmware | Logic giám sát, ngưỡng, lỗi cảm biến, timeout CAN, trạng thái cảnh báo |
-| Nghiêm Thị Thanh Hường | 202414915 | Integration, Testing & Documentation | Cấu trúc project, tích hợp code, kiểm thử, sơ đồ khối, flowchart, báo cáo |
+| Trần Nhật Huy (trưởng nhóm) | 202414917 | 
+| Đặng Quang Minh             | 202414935 
+| Phan Hoài Anh               | 202414885 
+| Nghiêm Thị Thanh Hường      | 202414915 
 
 Quy ước làm việc: [CONTRIBUTING.md](CONTRIBUTING.md) · Lịch sử thay đổi: [CHANGELOG.md](CHANGELOG.md)
 
 ## Hệ thống
-
-```
- Node đo (ESP32 #1, vai CCGM)                  Node giám sát (ESP32 #2, vai G1)
- ┌────────────────────────┐                    ┌─────────────────────────┐
- │ DS18B20  ──► GPIO15    │                    │ GPIO21/22 ──► OLED      │
- │ Chia áp  ──► GPIO34    │                    │ GPIO2     ──► LED       │
- │ (ADC)                  │                    │ GPIO25    ──► Còi       │
- │                        │                    │ GPIO26/27 ──► Rơ-le NO  │──► tải thử
- │ GPIO5/4 ◄─► SN65HVD230 │══ CANH / CANL ═════│ SN65HVD230 ◄─► GPIO5/4  │
- └────────────────────────┘  500 kbps, 120 Ω   └─────────────────────────┘
-                             ở hai đầu bus
-```
 
 Chi tiết: [docs/system_design.md](docs/system_design.md) · Yêu cầu: [docs/requirements.md](docs/requirements.md) · Khảo sát: [docs/product_research.md](docs/product_research.md) · Linh kiện và nối dây: [hardware/datasheet.md](hardware/datasheet.md)
 
@@ -57,7 +42,6 @@ Bit timing (ESP-IDF `TWAI_TIMING_CONFIG_500KBITS`, APB 80 MHz): BRP = 8 → Tq =
 | Mất CAN | không có khung dữ liệu mới > 100 ms, hoặc mất heartbeat > 150 ms, hoặc bộ đếm không đổi | có khung mới (các lỗi ngưỡng vẫn cần 50 khung) |
 | Cảm biến nhiệt lỗi | nhận `0x7FFF` | nhận giá trị hợp lệ |
 | Nhiệt tăng nhanh | ≥ 0,5 °C/s | ≤ 0,3 °C/s |
-| Cảnh báo sớm (không ngắt) | T ≥ 50 °C: LED nhấp nháy | T ≤ 48 °C |
 
 - Có lỗi bất kỳ: LED sáng, còi kêu, **rơ-le nhả** (fail-safe: mất nguồn hay khởi động lại cũng là nhả, kéo cả `GPIO26` và `GPIO27` về mức nhả trước khi bật `OUTPUT`).
 - Thời gian phản ứng lý thuyết: 2 khung × 20 ms = 40 ms < mục tiêu 100 ms (nhiệt độ bị giới hạn thêm bởi thời gian chuyển đổi 750 ms của DS18B20).
@@ -82,7 +66,7 @@ src/
   watchdog/              Task watchdog 1 s
 docs/                    Ý tưởng, yêu cầu, thiết kế, khảo sát, MISRA_NOTES.md
 hardware/                Linh kiện, sơ đồ nối dây
-test/                    Kết quả kiểm thử; mocks/ + test_bms/ (Unity test trên máy tính)
+test/                    Kết quả kiểm thử; mocks/ + test_bms/ 
 .github/workflows/ci.yml CI tự động chạy unit test và build 2 firmware
 ```
 
@@ -100,18 +84,3 @@ Mỗi lần push, GitHub Actions tự chạy `pio test -e native` và build cả
 
 MISRA C:2012 cho các quy tắc dùng chung được giữa C và C++ (code viết bằng C++/Arduino). Danh sách quy tắc và ngoại lệ: [docs/MISRA_NOTES.md](docs/MISRA_NOTES.md).
 
-## Tiến độ
-
-- [x] Khung dự án PlatformIO ở thư mục gốc, tách `sensor_node` / `monitor_node` / `native`
-- [x] Đọc DS18B20 và điện áp qua ADC
-- [x] Giao thức CAN 0x101 / 0x102 / 0x103 theo đặc tả nhóm EMUS G1
-- [x] Ngưỡng quá áp, thấp áp, quá nhiệt; xác nhận 2 khung, phục hồi 50 khung
-- [x] Timeout CAN 100 ms, heartbeat 150 ms, phát hiện bộ đếm đứng
-- [x] Module `relay` fail-safe (GPIO26/27), OLED I2C 400 kHz, LED, còi, watchdog 1 s
-- [x] Áp dụng MISRA C:2012; 33 unit test `pio test -e native`; GitHub Actions CI
-- [ ] Lắp phần cứng và chạy thử trên 2 board
-- [ ] Hiệu chuẩn điện áp và nhiệt độ (mục tiêu ±1 °C)
-- [ ] Đo thời gian ngắt thực tế bằng Logic Analyzer (mục tiêu ≤ 100 ms)
-- [ ] Chạy liên tục ≥ 2 giờ
-- [ ] Mở rộng: đo dòng (INA219), SOC
-- [ ] Báo cáo, slide

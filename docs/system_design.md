@@ -50,5 +50,3 @@ Hai node dùng chung một mã nguồn, chọn vai trò lúc build bằng cờ `
 ## Tốc độ tăng nhiệt
 Tính trên cửa sổ 2 s: `dT/dt = (T_mới − T_đầu cửa sổ) / Δt`. Cửa sổ 2 s giúp tránh nhiễu do bước 0,0625 °C của DS18B20. Mất dữ liệu hoặc cảm biến lỗi thì bắt đầu lại cửa sổ.
 
-## Giao thức CAN
-Xem bảng trong [README](../README.md#giao-thức-can).

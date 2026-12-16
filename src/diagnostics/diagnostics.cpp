@@ -24,11 +24,11 @@ void appendFault(const char *label, size_t &len) {
 namespace Diagnostics {
 void reset() {
   mask = 0U;
-  (void)memcpy(&summaryBuf[0], "NORMAL", 7U);
+  (void)memcpy(&summaryBuf[0], "NORMAL", 7U); // MISRA 17.7: bo qua gia tri tra ve thi ep (void)
 }
 
 void set(Fault f, bool active) {
-  if ((f != FAULT_NONE) && (f <= FAULT_UNDERVOLT)) {
+  if ((f != FAULT_NONE) && (f <= FAULT_UNDERVOLT)) {  // MISRA 14.4: dieu kien phai co kieu bool
     const uint32_t bit = faultBit(f);
     if (active) {
       mask |= bit;

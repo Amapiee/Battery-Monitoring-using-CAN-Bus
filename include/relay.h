@@ -2,12 +2,12 @@
 #include <Arduino.h>
 
 namespace Relay {
-/** Drive every relay output to the de-energised level (relay open, load disconnected). Call first at boot. */
+/** Dua tat ca ngo ra ro-le ve muc nha (ro-le mo, ngat tai). Goi dau tien khi khoi dong. */
 void begin();
 
-/** Fail-safe drive: relay is energised (closed) only while allowLoad is true; false opens it immediately. */
+/** Dieu khien an toan (fail-safe): ro-le chi dong khi allowLoad la true; false se nha ngay lap tuc. */
 void update(bool allowLoad);
 
-/** True if the relay is currently commanded closed. */
+/** Tra ve true neu ro-le dang duoc lenh dong. */
 bool isClosed();
 } // namespace Relay

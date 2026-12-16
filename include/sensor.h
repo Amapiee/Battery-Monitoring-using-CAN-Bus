@@ -2,12 +2,12 @@
 #include <Arduino.h>
 
 namespace Sensor {
-/** Initialize DS18B20 (12-bit, first reading cached) and calibrated ADC input. */
+/** Khoi tao DS18B20 (12-bit, luu cache lan doc dau) va ngo vao ADC da hieu chuan. */
 bool begin();
 
-/** Return the latest cached DS18B20 temperature in C without blocking. */
+/** Tra ve nhiet do DS18B20 gan nhat trong cache (do C) ma khong chan CPU. */
 float readTemperatureC();
 
-/** Sample and average calibrated ADC millivolts, scaled by divider ratio. */
+/** Lay mau va tinh trung binh dien ap ADC (mV) da hieu chuan, nhan voi he so cau chia ap. */
 float readVoltageV();
 } // namespace Sensor

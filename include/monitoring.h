@@ -1,9 +1,10 @@
 #pragma once
 
+
 namespace Monitoring {
-/** Initialize monitor node peripherals (Alert, Display, CanBus). */
+// Khoi tao ngoai vi 
 void begin();
 
-/** Non-blocking monitor loop: drain CAN frames, evaluate faults, update outputs. */
+// Vong lap non-blocking: nhan du lieu CAN, cap nhat trang thai, gui khung trang thai va cap nhat hien thi
 void update();
 } // namespace Monitoring

@@ -21,6 +21,6 @@ uint32_t activeMask();
 /** Tra ve true neu loi dang active. */
 bool isActive(Fault fault);
 
-/** Return a static null-terminated summary of active faults (zero heap allocation). */
+/** Tra ve chuoi tinh ket thuc bang null tom tat cac loi dang hoat dong (khong cap phat heap). */
 const char *summary();
 } // namespace Diagnostics

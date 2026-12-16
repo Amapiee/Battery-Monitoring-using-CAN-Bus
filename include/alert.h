@@ -11,4 +11,4 @@ namespace Alert {
 /** Cau hinh LED va coi o trang thai tat ban dau. */
 void begin();
 void update(AlertLevel level);
-} // namespace Alert
+} 

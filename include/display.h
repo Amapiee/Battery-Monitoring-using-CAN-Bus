@@ -9,4 +9,4 @@ bool begin();
  */
 void update(float tempC, float voltageV, bool tempValid, bool voltValid, bool canTimeout, bool relayClosed,
             bool warning, const char *faults);
-} // namespace Display
+} 

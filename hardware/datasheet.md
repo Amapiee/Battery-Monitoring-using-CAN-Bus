@@ -1,7 +1,5 @@
-# Phần cứng
-
 ## Danh sách linh kiện
-| Linh kiện | SL | Vai trò |
+| Linh kiện | SL | 
 | --- | --- | --- |
 | ESP32 DevKit V1 (ESP32-WROOM-32) | 2 | Vi điều khiển, có bộ CAN (TWAI) |
 | Module SN65HVD230 (3,3 V) | 2 | Transceiver CAN |
@@ -39,6 +37,3 @@
 - DS18B20: datasheet Analog Devices (Maxim)
 - ESP32 TWAI: https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/peripherals/twai.html
 - ESP32 ADC: https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/peripherals/adc_oneshot.html
-
-## Lưu ý an toàn
-Chỉ dùng nguồn điện áp thấp có giới hạn dòng. Không nối GPIO34 thẳng vào điện áp trên 3,3 V. Còi lấy dòng qua transistor, không cấp trực tiếp từ GPIO.
