@@ -2,85 +2,97 @@
 
 [![CI](https://github.com/Amapiee/Battery-Monitoring-using-CAN-Bus/actions/workflows/ci.yml/badge.svg)](https://github.com/Amapiee/Battery-Monitoring-using-CAN-Bus/actions/workflows/ci.yml)
 
-Hệ thống giám sát thông số pin và cảnh báo an toàn trên xe điện, làm ở dạng mô hình thu nhỏ: một node ESP32 đo điện áp và nhiệt độ, gửi qua **CAN bus** sang node ESP32 thứ hai để kiểm tra ngưỡng, cảnh báo và **ngắt tải thử bằng rơ-le**. Kiến trúc tham chiếu **EMUS G1 BMS**: node đo đóng vai mô-đun đo CCGM, node giám sát đóng vai G1 Control Unit.
+Đây là đồ án môn **Hệ thống nhúng và Môi trường phát triển** của Nhóm 6 (lớp ET-E9). Nhóm làm mô hình thu nhỏ hệ thống giám sát pin (Mini BMS) gồm 2 board ESP32 nói chuyện với nhau qua **CAN bus**:
+- **Node đo (Sensor Node):** đo điện áp và nhiệt độ rồi gửi sang CAN.
+- **Node giám sát (Monitor Node):** nhận dữ liệu, so ngưỡng, hiển thị lên OLED, bật LED/còi và **nhả rơ-le để ngắt tải thử** khi có lỗi.
 
-Bài tập lớn môn **Hệ thống nhúng và Môi trường phát triển**, lớp ET-E9, Nhóm 6.
-
-Phiên bản hiện tại dùng biến trở mô phỏng 1 cell để tập trung kiểm chứng kiến trúc truyền thông CAN 2-node và logic bảo vệ fail-safe, chưa tích hợp cảm biến dòng (ACS712/INA219) và IC đo đa cell chuyên dụng (AFE).
+Ý tưởng chia 2 node tham khảo từ **EMUS G1 BMS** (node đo giống CCGM, node giám sát giống G1 Control Unit). Bản hiện tại dùng biến trở để giả lập 1 cell pin Li-ion, mục đích chính là làm cho chạy ổn phần truyền thông CAN và logic ngắt tải an toàn. Phần đo dòng (ACS712/INA219) và IC đo nhiều cell nhóm chưa làm ở bản này.
 
 ## Thành viên
-| Trần Nhật Huy (trưởng nhóm) | 202414917 | 
-| Đặng Quang Minh             | 202414935 
-| Phan Hoài Anh               | 202414885 
-| Nghiêm Thị Thanh Hường      | 202414915 
+
+| Họ và tên | MSSV |
+| --- | --- |
+| Trần Nhật Huy (trưởng nhóm) | 202414917 |
+| Đặng Quang Minh | 202414935 |
+| Phan Hoài Anh | 202414885 |
+| Nghiêm Thị Thanh Hường | 202414915 |
 
 Quy ước làm việc: [CONTRIBUTING.md](CONTRIBUTING.md) · Lịch sử thay đổi: [CHANGELOG.md](CHANGELOG.md)
 
-## Hệ thống
+## Tài liệu
 
-Chi tiết: [docs/system_design.md](docs/system_design.md) · Yêu cầu: [docs/requirements.md](docs/requirements.md) · Khảo sát: [docs/product_research.md](docs/product_research.md) · Linh kiện và nối dây: [hardware/datasheet.md](hardware/datasheet.md)
+- Thiết kế hệ thống: [docs/system_design.md](docs/system_design.md)
+- Yêu cầu & đặc tả: [docs/requirements.md](docs/requirements.md)
+- Khảo sát sản phẩm: [docs/product_research.md](docs/product_research.md)
+- Linh kiện & sơ đồ nối dây: [hardware/datasheet.md](hardware/datasheet.md)
 
 ## Giao thức CAN
 
-CAN 2.0A (ID 11 bit), 500 kbit/s, dữ liệu little-endian.
+Dùng CAN 2.0A (ID 11-bit), tốc độ 500 kbit/s, dữ liệu sắp xếp theo little-endian.
 
-| ID | Hướng | Chu kỳ | DLC | Nội dung |
+| ID | Chiều gửi | Chu kỳ | DLC | Nội dung byte dữ liệu |
 | --- | --- | --- | --- | --- |
-| `0x101` | Node đo → giám sát | 20 ms | 5 | [0–1] điện áp mV (`uint16`) · [2–3] nhiệt độ 0,01 °C (`int16`, `0x7FFF` = cảm biến lỗi) · [4] bộ đếm |
-| `0x102` | Giám sát → bus | 50 ms và ngay khi lỗi đổi | 4 | [0] mức (0 OK, 1 WARNING, 2 TRIP) · [1] mặt nạ lỗi · [2] rơ-le (1 = đóng) · [3] bộ đếm |
-| `0x103` | Node đo → giám sát | 50 ms | 2 | [0] bộ đếm heartbeat · [1] bit0 = có cảm biến nhiệt |
+| `0x101` | Node đo → Giám sát | 20 ms (50 khung/s) | 5 | `[0–1]` điện áp mV (`uint16`) · `[2–3]` nhiệt độ × 0,01 °C (`int16`, `0x7FFF` là lỗi cảm biến) · `[4]` bộ đếm khung |
+| `0x102` | Giám sát → Bus | 50 ms (20 khung/s) hoặc gửi ngay khi đổi lỗi | 4 | `[0]` mức (0 OK, 1 WARNING, 2 TRIP) · `[1]` bitmask lỗi · `[2]` rơ-le (1 = đóng) · `[3]` bộ đếm |
+| `0x103` | Node đo → Giám sát | 50 ms (20 khung/s) | 2 | `[0]` bộ đếm heartbeat · `[1]` bit0 = có nhận được DS18B20 hay không |
 
-Bit timing (ESP-IDF `TWAI_TIMING_CONFIG_500KBITS`, APB 80 MHz): BRP = 8 → Tq = 8 / 80 MHz = 100 ns; một bit = 1 + 15 + 4 = 20 Tq = 2 µs → 500 kbit/s; điểm lấy mẫu = 16/20 = 80 %.
+Thông số bit timing (dùng cấu hình sẵn `TWAI_TIMING_CONFIG_500KBITS` của ESP-IDF, clock APB 80 MHz): BRP = 8 → Tq = 100 ns; 1 bit = 1 + 15 + 4 = 20 Tq = 2 µs (500 kbit/s), điểm lấy mẫu ở 16/20 = 80%.
 
-## Bảo vệ và cảnh báo
+## Ngưỡng bảo vệ và cảnh báo
 
-| Điều kiện | Ngắt tải khi | Đóng lại khi |
+Bộ ngưỡng dưới đây áp dụng cho **1 cell pin Li-ion (NMC)** giả lập. Tất cả hằng số và chân cắm đều gom trong [`include/config.h`](include/config.h).
+
+### 1. Mức TRIP (Nhả rơ-le ngắt tải, sáng LED, kêu còi)
+
+| Lỗi | Điều kiện ngắt tải | Điều kiện đóng lại |
 | --- | --- | --- |
-| Quá áp | U > 4,25 V, **2 khung liên tiếp** | **50 khung liên tiếp** có 3,00 V < U < 4,15 V và T < 55 °C |
-| Thấp áp | U < 2,80 V, 2 khung liên tiếp | như trên |
-| Quá nhiệt | T > 60 °C, 2 khung liên tiếp | như trên |
-| Mất CAN | không có khung dữ liệu mới > 100 ms, hoặc mất heartbeat > 150 ms, hoặc bộ đếm không đổi | có khung mới (các lỗi ngưỡng vẫn cần 50 khung) |
-| Cảm biến nhiệt lỗi | nhận `0x7FFF` | nhận giá trị hợp lệ |
-| Nhiệt tăng nhanh | ≥ 0,5 °C/s | ≤ 0,3 °C/s |
+| Quá áp | `U > 4,25 V` trong **2 khung liên tiếp** (40 ms) | **50 khung liên tiếp** (~1 s) nằm trong vùng an toàn (`3,20 V < U < 4,15 V` và `5 °C < T < 55 °C`) |
+| Thấp áp | `U < 3,00 V` trong **2 khung liên tiếp** | như trên |
+| Quá nhiệt | `T > 60 °C` trong **2 khung liên tiếp** | như trên |
+| Nhiệt độ thấp | `T < 0 °C` trong **2 khung liên tiếp** | như trên |
+| Mất kết nối CAN | Mất `0x101` **5 khung liên tiếp** (> 100 ms), mất heartbeat `0x103` **3 khung liên tiếp** (> 150 ms), hoặc bộ đếm khung đứng yên | Có khung mới hợp lệ (nếu dính kèm lỗi ngưỡng thì vẫn phải chờ đủ 50 khung) |
+| Lỗi cảm biến nhiệt | Nhận mã `0x7FFF` từ node đo | Nhận lại nhiệt độ bình thường |
 
-- Có lỗi bất kỳ: LED sáng, còi kêu, **rơ-le nhả** (fail-safe: mất nguồn hay khởi động lại cũng là nhả, kéo cả `GPIO26` và `GPIO27` về mức nhả trước khi bật `OUTPUT`).
-- Thời gian phản ứng lý thuyết: 2 khung × 20 ms = 40 ms < mục tiêu 100 ms (nhiệt độ bị giới hạn thêm bởi thời gian chuyển đổi 750 ms của DS18B20).
-- **Watchdog** 1 s trên cả 2 node: `loop()` treo thì ESP32 tự khởi động lại.
-- Ngưỡng và chân cắm nằm trong [`include/config.h`](include/config.h).
+### 2. Mức WARNING (Chỉ nháy LED cảnh báo sớm, chưa ngắt tải)
+
+| Cảnh báo | Bật khi | Tắt khi |
+| --- | --- | --- |
+| Nhiệt độ cao | `T > 50 °C` | `T < 48 °C` |
+| Nhiệt tăng nhanh | `dT/dt > 1,0 °C/s` (tính trên cửa sổ 2 s) | `dT/dt < 0,5 °C/s` |
+
+Một vài lưu ý về an toàn mạch:
+- Rơ-le dùng tiếp điểm thường hở (NO) nên khi mất nguồn hoặc ESP32 đang khởi động lại thì tải tự ngắt. Cả 2 chân `GPIO26` và `GPIO27` đều được kéo về mức nhả trước khi bật `OUTPUT`.
+- Thời gian xử lý phần mềm là 2 khung × 20 ms = 40 ms, cộng thêm độ trễ cơ khí của rơ-le vẫn nằm dưới mục tiêu 100 ms (riêng nhiệt độ thì bị giới hạn thêm bởi thời gian đọc 750 ms của cảm biến DS18B20 12-bit).
+- Cả 2 node đều bật **Watchdog 1 s**, nếu `loop()` bị treo quá 1 giây thì chip tự reset.
 
 ## Cấu trúc thư mục
 
-```
-platformio.ini           Cấu hình PlatformIO (sensor_node, monitor_node, native)
-include/                 Header dùng chung và cấu hình chân/ngưỡng (config.h)
+```text
+platformio.ini           Cấu hình build PlatformIO (sensor_node, monitor_node, native)
+include/                 File header dùng chung và cấu hình chân/ngưỡng (config.h)
 src/
-  main.cpp               Chọn node theo NODE_SENSOR / NODE_MONITOR
-  sensor/                DS18B20 + ADC (trung bình 16 mẫu)
-  can_bus/               Driver TWAI (CAN của ESP32)
-  protocol/              Mã hóa/giải mã khung 0x101 / 0x102 / 0x103
-  monitoring/            Logic node giám sát (2/50 khung, timeout, heartbeat, rơ-le)
-  diagnostics/           Cờ lỗi dạng bitmask
-  display/               OLED SSD1306 (I2C 400 kHz)
-  alert/                 LED, còi theo mức cảnh báo
-  relay/                 Điều khiển rơ-le fail-safe (GPIO26/27)
+  main.cpp               Chọn chạy node đo hoặc node giám sát theo cờ build
+  sensor/                Đọc DS18B20 (không chặn) + đọc ADC trung bình 16 mẫu
+  can_bus/               Driver TWAI (CAN trên ESP32)
+  protocol/              Đóng gói và giải mã khung 0x101 / 0x102 / 0x103
+  monitoring/            Logic kiểm tra ngưỡng, đếm 2/50 khung, timeout, rơ-le
+  diagnostics/           Lưu cờ lỗi dạng bitmask
+  display/               Hiển thị OLED SSD1306 qua I2C 400 kHz
+  alert/                 Điều khiển LED và còi
+  relay/                 Điều khiển rơ-le ngắt tải (GPIO26/27)
   watchdog/              Task watchdog 1 s
-docs/                    Ý tưởng, yêu cầu, thiết kế, khảo sát, MISRA_NOTES.md
-hardware/                Linh kiện, sơ đồ nối dây
-test/                    Kết quả kiểm thử; mocks/ + test_bms/ 
-.github/workflows/ci.yml CI tự động chạy unit test và build 2 firmware
-```
+docs/                    Báo cáo ý tưởng, yêu cầu, thiết kế, khảo sát, MISRA_NOTES.md
+hardware/                Danh sách linh kiện và sơ đồ nối dây
+test/                    Kết quả test + bộ mock (mocks/) và unit test (test_bms/)
+.github/workflows/ci.yml Tự động chạy unit test và build thử 2 firmware khi push
 
-## Build, nạp, kiểm thử
+Nạp code cho node đo: pio run -e sensor_node -t upload
 
-1. Cài VS Code và extension **PlatformIO IDE**, mở thư mục gốc dự án.
-2. Nạp node đo: `pio run -e sensor_node -t upload`
-3. Nạp node giám sát: `pio run -e monitor_node -t upload`
-4. Xem log: `pio device monitor -b 115200` (node đo in `TX | ...`, node giám sát in `RX | ...`).
-5. Chạy Unit Test trên máy tính (không cần board): `pio test -e native` (33 test case giả lập CAN/GPIO/OLED/Watchdog).
+Nạp code cho node giám sát: pio run -e monitor_node -t upload
 
-Mỗi lần push, GitHub Actions tự chạy `pio test -e native` và build cả 2 firmware (tab **Actions**).
+Mở Serial Monitor để xem log: pio device monitor -b 115200 (node đo in TX | ..., node giám sát in RX | ...).
 
-## Chuẩn lập trình
+Chạy Unit Test thẳng trên máy tính (không cần cắm mạch): pio test -e native (gồm 33 test case giả lập CAN, GPIO, OLED và Watchdog).
 
-MISRA C:2012 cho các quy tắc dùng chung được giữa C và C++ (code viết bằng C++/Arduino). Danh sách quy tắc và ngoại lệ: [docs/MISRA_NOTES.md](docs/MISRA_NOTES.md).
-
+Chuẩn code
+Nhóm viết bằng C++/Arduino nhưng áp dụng các quy tắc dùng chung của MISRA C:2012 (không dùng delay() trong loop(), không cấp phát động new/malloc, hằng số để hết trong config.h). Chi tiết các quy tắc áp dụng và ngoại lệ xem ở docs/MISRA_NOTES.md.

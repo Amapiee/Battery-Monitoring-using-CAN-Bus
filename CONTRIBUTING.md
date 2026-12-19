@@ -22,8 +22,3 @@
 ## Việc cần làm
 Ghi mỗi việc thành một **Issue** (tab Issues → New issue), giao cho người phụ trách (Assignees), gắn nhãn. Pull Request ghi `Closes #<số issue>` để issue tự đóng khi merge.
 
-## Chuẩn code
-- MISRA C:2012 (phần áp dụng cho C++), xem [docs/MISRA_NOTES.md](docs/MISRA_NOTES.md).
-- Hằng số đặt trong `include/config.h`, không viết số trực tiếp trong code.
-- Không dùng `delay()` trong `loop()`; dùng `millis()`.
-- Không cấp phát động (`new`, `malloc`).
